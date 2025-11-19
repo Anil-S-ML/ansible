@@ -1,0 +1,75 @@
+---
+- name: Install Node and npm
+  hosts: vm
+  become: true
+  tasks:
+    - name: Update apt repo and cache
+      apt:
+        update_cache: yes
+
+    - name: Install node and npm
+      apt:
+        pkg:
+          - nodejs
+          - npm
+        state: present
+
+- name: Deploy React app (dev mode)
+  hosts: vm
+  become: true
+  tasks:
+
+    - name: Ensure /ansible directory exists
+      file:
+        path: /ansible
+        state: directory
+        owner: anil
+        group: anil
+        mode: '0755'
+
+    - name: Copy React app .tgz to remote host
+      copy:
+        src: /mnt/c/Users/Anil.Kumar.XOR-IND/techworld-with-nana-react-nodejs-example/my-app/my-app-0.1.0.tgz
+        dest: /ansible/my-app-0.1.0.tgz
+        owner: anil
+        group: anil
+        mode: '0644'
+
+    - name: Extract React project
+      unarchive:
+        src: /ansible/my-app-0.1.0.tgz
+        dest: /ansible/
+        remote_src: yes
+        owner: anil
+        group: anil
+
+    - name: Install dependencies
+      command: npm install
+      args:
+        chdir: /ansible/package
+
+    - name: Build React app
+      command: npm run build
+      args:
+        chdir: /ansible/package
+
+    - name: Install serve globally
+      npm:
+        name: serve
+        global: yes
+
+    - name: Install PM2 globally
+      npm:
+        name: pm2
+        global: yes
+
+    - name: Start React dev server with PM2
+      command: pm2 start "serve -s build -l 3000" --name reactapp
+      args:
+        chdir: /ansible/package
+
+    - name: Save PM2 process list
+      command: pm2 save
+
+    - name: Enable PM2 startup on reboot
+      command: pm2 startup systemd -u anil --hp /home/anil
