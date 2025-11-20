@@ -73,3 +73,15 @@
 
     - name: Enable PM2 startup on reboot
       command: pm2 startup systemd -u anil --hp /home/anil
+
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: /usr/bin/python3
+  tasks:
+    - name: Ensure SSH port is open
+      wait_for:
+        port: 22
+        host: "{{ (ansible_ssh_host | default(ansible_host)) | default(inventory_hostname) }}"
+        delay: 10
+        timeout: 300
+        search_regex: OpenSSH
