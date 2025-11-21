@@ -1,8 +1,13 @@
 ---
+# ==========================================
+# Wait for SSH connection
+# ==========================================
 - name: Wait for SSH connection
-  hosts: all
+  hosts: aws_ec2
   become: yes
-  gather_facts: yes
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: /usr/bin/python3   # FIXED
   tasks:
     - name: Wait for SSH port to be open
       wait_for:
@@ -11,10 +16,16 @@
         delay: 10
         timeout: 300
 
+
+# ==========================================
+# Install Docker and dependencies
+# ==========================================
 - name: Install Docker and dependencies
-  hosts: all
+  hosts: aws_ec2
   become: yes
   gather_facts: yes
+  vars:
+    ansible_python_interpreter: /usr/bin/python3   # FIXED
   tasks:
 
     - name: Wait for cloud-init to finish
@@ -56,7 +67,6 @@
         groups: docker
         append: yes
 
-   
     - name: Try downloading Docker Compose binary (retry)
       shell: |
         for i in 1 2 3 4 5; do
@@ -92,9 +102,16 @@
         name: requests
         executable: /usr/bin/pip3
 
+
+# ==========================================
+# Copy docker-compose file
+# ==========================================
 - name: Copy docker-compose.yaml to EC2
-  hosts: all
+  hosts: aws_ec2
   become: yes
+  gather_facts: yes
+  vars:
+    ansible_python_interpreter: /usr/bin/python3   # FIXED
   vars_files:
     - project-vars
   tasks:
@@ -107,9 +124,15 @@
         mode: '0644'
 
 
+# ==========================================
+# Docker login and deploy
+# ==========================================
 - name: Docker login & deploy stack
-  hosts: all
+  hosts: aws_ec2
   become: yes
+  gather_facts: yes
+  vars:
+    ansible_python_interpreter: /usr/bin/python3   # FIXED
   vars_files:
     - project-vars
   tasks:
